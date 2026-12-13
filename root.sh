@@ -166,6 +166,11 @@ done
 
 device=$("$ADB" shell getprop ro.product.device 2>/dev/null | tr -d '\r')
 [ -n "$device" ] || die "no device reachable"
+case "$device" in
+  cheyne)
+    GL_ENV="GHOSTLOCK_STAMP_SYNC=1 GHOSTLOCK_STAMP_SWEEP_FAST=1 GHOSTLOCK_RECLAIM_LIFO=1 ${GL_ENV:-}"
+    ;;
+esac
 pick_binary
 "$ADB" push "$BIN" "$REMOTE" >/dev/null 2>&1 || die "cannot copy the exploit to $device"
 "$ADB" shell "chmod 755 $REMOTE" >/dev/null 2>&1

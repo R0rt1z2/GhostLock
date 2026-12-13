@@ -12,6 +12,10 @@
 #define GL_SHELL_RC "/data/local/tmp/.ghostlockrc"
 #endif
 
+#ifndef GL_MENU_SCRIPT
+#define GL_MENU_SCRIPT "/data/local/tmp/.ghostmenu.sh"
+#endif
+
 #define GL_BIND_SHELL_PORT 9999
 #define GL_LM_SHELL_PORT 9060
 
@@ -45,6 +49,10 @@ void gl_shell_unique_comm(char *out, size_t out_size);
 int gl_shell_patch_request(int socket_fd, const char *comm);
 
 void gl_shell_exec_shell(void);
+
+const char *gl_shell_write_menu(void);
+
+void gl_shell_exec_menu(void);
 
 void gl_shell_exec_command(int count, char **words);
 

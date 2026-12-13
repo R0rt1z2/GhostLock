@@ -436,6 +436,118 @@ void gl_shell_exec_shell(void) {
     bad("cannot exec %s, %s", SHELL_PATH, strerror(errno));
 }
 
+const char *gl_shell_write_menu(void) {
+    static const char menu[] =
+        "#!/system/bin/sh\n"
+        "\n"
+        "pause_menu() {\n"
+        "    echo\n"
+        "    echo \"Press Enter to return to the menu...\"\n"
+        "    read dummy\n"
+        "}\n"
+        "\n"
+        "while true; do\n"
+        "    clear\n"
+        "    echo \"========================================\"\n"
+        "    echo \"         FireTV Utility Menu\"\n"
+        "    echo \"========================================\"\n"
+        "    echo\n"
+        "    echo \"1) Disable OTA firmware updates\"\n"
+        "    echo \"2) Disable Amazon app blacklist\"\n"
+        "    echo \"3) Remove app protection\"\n"
+        "    echo \"4) List disabled apps\"\n"
+        "    echo \"5) Set custom launcher (have launcher already installed)\"\n"
+        "    echo \"6) Restore Amazon launcher\"\n"
+        "    echo \"7) Exit\"\n"
+        "    echo\n"
+        "    printf \"Select an option: \"\n"
+        "    read choice\n"
+        "    echo\n"
+        "    case \"$choice\" in\n"
+        "        1)\n"
+        "            echo \"[*] Disabling OTA firmware updates...\"\n"
+        "            pm disable-user com.amazon.device.software.ota\n"
+        "            pm clear com.amazon.device.software.ota\n"
+        "            pm disable-user com.amazon.device.software.ota.override\n"
+        "            sync\n"
+        "            echo \"[+] OTA firmware updates disabled.\"\n"
+        "            pause_menu\n"
+        "            ;;\n"
+        "        2)\n"
+        "            echo \"[*] Disabling Amazon app blacklist...\"\n"
+        "            pm disable-user com.amazon.adep\n"
+        "            pm clear com.amazon.adep\n"
+        "            sync\n"
+        "            echo \"[+] Amazon app blacklist disabled.\"\n"
+        "            pause_menu\n"
+        "            ;;\n"
+        "        3)\n"
+        "            echo \"[*] Removing app protection...\"\n"
+        "            pm disable-user com.fireos.arcus.proxy\n"
+        "            pm clear com.fireos.arcus.proxy\n"
+        "            echo '<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?><map><set name=\\\"DenyListKeyPackages\\\"></set></map>' \\\n"
+        "                > /data/system/PackageManagerDenyList\n"
+        "            sync\n"
+        "            echo \"[+] App protection configuration updated.\"\n"
+        "            pause_menu\n"
+        "            ;;\n"
+        "        4)\n"
+        "            echo \"[*] Disabled applications:\"\n"
+        "            echo\n"
+        "            pm list packages -d\n"
+        "            pause_menu\n"
+        "            ;;\n"
+        "        5)\n"
+        "            echo \"[*] Switching away from Amazon launcher...\"\n"
+        "            pm disable-user com.amazon.firehomestarter\n"
+        "            pm enable com.amazon.tv.launcher\n"
+        "            pm disable com.amazon.tv.launcher/.ui.HomeActivity_vNext\n"
+        "            pm clear com.amazon.tv.livetv\n"
+        "            sync\n"
+        "            echo \"[+] Amazon launcher configuration changed.\"\n"
+        "            echo\n"
+        "            echo \"Your installed custom launcher should now be available.\"\n"
+        "            pause_menu\n"
+        "            ;;\n"
+        "        6)\n"
+        "            echo \"[*] Restoring Amazon launcher...\"\n"
+        "            pm enable com.amazon.firehomestarter\n"
+        "            pm disable com.amazon.tv.launcher\n"
+        "            pm enable com.amazon.tv.launcher\n"
+        "            sync\n"
+        "            echo \"[+] Amazon launcher restored.\"\n"
+        "            pause_menu\n"
+        "            ;;\n"
+        "        7)\n"
+        "            echo \"Exiting.\"\n"
+        "            sync\n"
+        "            exit 0\n"
+        "            ;;\n"
+        "        *)\n"
+        "            echo \"Invalid selection: $choice\"\n"
+        "            pause_menu\n"
+        "            ;;\n"
+        "    esac\n"
+        "done\n";
+
+    int fd = open(GL_MENU_SCRIPT, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0755);
+    if (fd < 0)
+        return NULL;
+    if (write(fd, menu, sizeof(menu) - 1) != (ssize_t)(sizeof(menu) - 1)) {
+        close(fd);
+        return NULL;
+    }
+    close(fd);
+    chmod(GL_MENU_SCRIPT, 0755);
+    return GL_MENU_SCRIPT;
+}
+
+void gl_shell_exec_menu(void) {
+    gl_shell_set_env();
+    execl(SHELL_PATH, "sh", GL_MENU_SCRIPT, (char *)NULL);
+    bad("cannot exec %s, %s", GL_MENU_SCRIPT, strerror(errno));
+}
+
 void gl_shell_exec_command(int count, char **words) {
     char command[4096];
     size_t used = 0;

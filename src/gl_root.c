@@ -801,6 +801,21 @@ static int root_connect(void) {
     return fd;
 }
 
+static int root_daemon_present(void) {
+    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0)
+        return 0;
+    struct sockaddr_un sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sun_family = AF_UNIX;
+    memcpy(sa.sun_path + 1, ROOT_SOCK_NAME, sizeof(ROOT_SOCK_NAME) - 1);
+    socklen_t salen =
+        (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + sizeof(ROOT_SOCK_NAME) - 1);
+    int present = connect(fd, (struct sockaddr *)&sa, salen) == 0;
+    close(fd);
+    return present;
+}
+
 static int root_su_patch(const char *comm) {
     int fd = root_connect();
     if (fd < 0)
@@ -862,6 +877,32 @@ static int root_su(int argc, char **argv) {
     if (interactive)
         return root_shell_client();
     return root_command(argc - i, argv + i);
+}
+
+static int root_menu(void) {
+    const char *menu = gl_shell_write_menu();
+    if (!menu) {
+        bad("cannot write the menu script, errno %d", errno);
+        return 1;
+    }
+    if (getuid() == 0 && geteuid() == 0) {
+        gl_shell_exec_menu();
+        return 127;
+    }
+    if (!root_daemon_present())
+        return -1;
+    char comm[20], saved[20] = {0};
+    prctl(PR_GET_NAME, saved, 0, 0, 0);
+    gl_shell_unique_comm(comm, sizeof(comm));
+    prctl(PR_SET_NAME, comm, 0, 0, 0);
+    int patched = root_su_patch(comm);
+    prctl(PR_SET_NAME, saved, 0, 0, 0);
+    if (patched) {
+        gl_shell_exec_menu();
+        return 127;
+    }
+    bad("cannot reach root to open the menu, %s", strerror(errno));
+    return 1;
 }
 
 static int root_client(int argc, char **argv) {
@@ -1499,9 +1540,10 @@ static void usage(const char *program) {
             "usage: %s [--no-shell]      root this device, then drop a root shell\n"
             "       %s --shell           another root shell from the running daemon\n"
             "       %s --client CMD...   run one command through the daemon\n"
+            "       %s --menu            open the Fire TV utility menu, rooting first if needed\n"
             "       %s --check           report whether this device is supported\n"
             "       %s --profiles        list the compiled-in profiles\n",
-            program, program, program, program, program);
+            program, program, program, program, program, program);
 }
 
 struct ota_cmd {
@@ -1705,21 +1747,29 @@ int main(int argc, char **argv) {
     setvbuf(stderr, NULL, _IONBF, 0);
     int no_shell = 0;
     int check_only = 0;
-    for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--profiles")) {
-            gl_profile_list();
-            return 0;
+    int want_menu = 0;
+    if (argc == 2 && !strcmp(argv[1], "--menu")) {
+        int opened = root_menu();
+        if (opened >= 0)
+            return opened;
+        want_menu = 1;
+    } else {
+        for (int i = 1; i < argc; i++) {
+            if (!strcmp(argv[i], "--profiles")) {
+                gl_profile_list();
+                return 0;
+            }
+            if (!strcmp(argv[i], "--no-shell")) {
+                no_shell = 1;
+                continue;
+            }
+            if (!strcmp(argv[i], "--check")) {
+                check_only = 1;
+                continue;
+            }
+            usage(argv[0]);
+            return 64;
         }
-        if (!strcmp(argv[i], "--no-shell")) {
-            no_shell = 1;
-            continue;
-        }
-        if (!strcmp(argv[i], "--check")) {
-            check_only = 1;
-            continue;
-        }
-        usage(argv[0]);
-        return 64;
     }
 
     struct gl_runtime runtime;
@@ -1857,6 +1907,9 @@ int main(int argc, char **argv) {
         bad("su install failed, use --shell for a root shell");
     }
     disable_ota(&runtime);
+    const char *menu = gl_shell_write_menu();
+    if (menu)
+        info("utility menu at %s, open it with --menu", menu);
     if (bind_listener >= 0)
         info("bind shell on 127.0.0.1:%d, connect with nc from an adb shell", GL_BIND_SHELL_PORT);
     if (lm_listener >= 0)
@@ -1882,6 +1935,12 @@ int main(int argc, char **argv) {
 
     if (no_shell)
         return 0;
+
+    if (want_menu) {
+        gl_shell_exec_menu();
+        bad("cannot open the menu, the daemon still holds root");
+        return 5;
+    }
 
     info("root shell, type exit to leave");
 

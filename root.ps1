@@ -136,6 +136,10 @@ for ($n = 0; $n -lt 15 -and (Adb-State) -ne "device"; $n++) {
 
 $device = (Adb shell getprop ro.product.device) -replace "`r", ""
 if (-not $device) { Bad "no device reachable"; exit 1 }
+$GlEnv = ""
+if ($device -eq "cheyne") {
+  $GlEnv = "GHOSTLOCK_STAMP_SYNC=1 GHOSTLOCK_STAMP_SWEEP_FAST=1 GHOSTLOCK_RECLAIM_LIFO=1 "
+}
 Pick-Binary
 Adb push $Bin $Remote | Out-Null
 if ($LASTEXITCODE -ne 0) { Bad "cannot copy the exploit to $device"; exit 1 }
@@ -182,7 +186,7 @@ for ($i = 1; $i -le $Tries; $i++) {
   if ($LASTEXITCODE -ne 0) { Bad "push failed"; continue }
   Adb shell "chmod 755 $Remote" | Out-Null
 
-  Adb shell "rm -f $Log; (nohup $Remote --no-shell >$Log 2>&1 &); sleep 1" | Out-Null
+  Adb shell "rm -f $Log; (nohup env $GlEnv$Remote --no-shell >$Log 2>&1 &); sleep 1" | Out-Null
   $tail = Start-Process -FilePath $Adb -ArgumentList @("shell", "sleep 1; tail -f -n +1 $Log") -NoNewWindow -PassThru
 
   $result = "timeout"

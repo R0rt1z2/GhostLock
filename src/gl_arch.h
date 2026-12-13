@@ -64,12 +64,10 @@ typedef uint64_t gl_word;
 #endif
 
 #define MM_OBJ_SIZE 0x340u
-#define MM_OBJS 4u
-#define MM_SLAB_SHIFT 12u
 
 #define KS_MM_LOW GL_HEAP_LOW
 #define KS_MM_SPAN_DEFAULT 0x80000000ull
-#define KS_KEY_MODELS 1u
+#define KS_KEY_MODELS 2u
 
 #elif defined(GL_ARCH_ARM) || defined(__arm__)
 
@@ -117,10 +115,11 @@ typedef uint32_t gl_word;
 #define STAMP_STEP 4u
 #define STAMP_OFFSET_HINT 16u
 #define STAMP_SWEEP_METHODS 0
+#define STAMP_OFFSET_RETRIES 8u
+#define STAMP_PIN_BOOTS 10u
+#define STAMP_HANDSHAKE_SPINS 20000000u
 
 #define MM_OBJ_SIZE 0x1c0u
-#define MM_OBJS 18u
-#define MM_SLAB_SHIFT 13u
 
 #define KS_MM_LOW 0xc0000000ull
 #define KS_MM_SPAN_DEFAULT 0x30000000ull
@@ -131,7 +130,7 @@ typedef uint32_t gl_word;
 #endif
 
 #define GL_A(x) ((unsigned long long)(x))
-#define MM_SLAB_SIZE (1u << MM_SLAB_SHIFT)
+#define MM_OBJS_MAX 32u
 #define TSK_PRIO_SEED_WORDS 3u
 #define TSK_PRIO_SEED_VALUE 120u
 #define TSK_USAGE_SEED 0x100u
@@ -146,6 +145,7 @@ typedef uint32_t gl_word;
 #define PAYLOAD_LEN 0xc0
 
 static uint8_t payload[PAYLOAD_LEN];
+static int g_leak_mode;
 
 static inline void slab_word(uint8_t *p, unsigned off, gl_word value) {
     memcpy(p + off, &value, sizeof(value));

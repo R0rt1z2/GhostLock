@@ -6,7 +6,7 @@
 
 #include "gl_arch.h"
 
-#define GL_PROFILE_SCHEMA 4u
+#define GL_PROFILE_SCHEMA 6u
 #define GL_PROFILE_STRING 256u
 
 struct gl_runtime {
@@ -35,6 +35,10 @@ struct gl_profile {
     uint32_t consumer_core;
     uint32_t consumer_delay_us;
     uint32_t thumb;
+    uint32_t mm_objs;
+    uint32_t mm_slab_shift;
+    uint32_t kaslr;
+    uint32_t stamp_cursor;
 
     uint64_t init_task;
     uint64_t pi_task;
@@ -67,6 +71,16 @@ struct gl_profile {
     uint64_t kernel_image_base;
     uint32_t kernel_size;
     uint32_t kernel_similarity_ppm;
+
+    uint64_t page_offset;
+    uint64_t phys_offset;
+    uint64_t phys_load;
+
+    uint64_t leak_text_anchor;
+    uint64_t leak_value;
+    uint64_t leak_sink;
+
+    uint64_t mm_hardcode;
 };
 
 extern const struct gl_profile gl_embedded_profiles[];

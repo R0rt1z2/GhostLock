@@ -14,7 +14,7 @@ CC       := $(TOOLCHAIN)/bin/clang
 SHA256SUM ?= $(if $(shell command -v sha256sum 2>/dev/null),sha256sum,shasum -a 256)
 GENERATED := src/gl_profiles.c
 SRCS      := src/gl_root.c src/gl_profile.c src/gl_shell.c $(GENERATED)
-HEADERS   := src/gl_arch.h src/gl_log.h src/gl_profile.h src/gl_reclaim.h src/gl_shell.h
+HEADERS   := src/gl_arch.h src/gl_log.h src/gl_profile.h src/gl_reclaim.h src/gl_shell.h src/gl_slide.h
 PROFILE_CONFS := $(wildcard profiles/*.conf)
 
 WARN   := -Wall -Wextra -Wpedantic

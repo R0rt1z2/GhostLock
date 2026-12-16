@@ -86,13 +86,13 @@ static int machine_matches(const char *expected, const char *actual) {
 
 static int profile_matches(const struct gl_profile *profile,
                            const struct gl_runtime *runtime) {
-    return !strcmp(profile->match_product, runtime->product) &&
-           value_matches(profile->match_model, runtime->model) &&
-           !strcmp(profile->match_fingerprint, runtime->fingerprint) &&
-           !strcmp(profile->match_incremental, runtime->incremental) &&
-           !strcmp(profile->match_kernel_release, runtime->kernel_release) &&
-           machine_matches(profile->match_machine, runtime->machine) &&
-           !strcmp(profile->match_arch, GL_ARCH_NAME);
+    return !strcmp(profile->match.product, runtime->product) &&
+           value_matches(profile->match.model, runtime->model) &&
+           value_matches(profile->match.fingerprint, runtime->fingerprint) &&
+           value_matches(profile->match.incremental, runtime->incremental) &&
+           !strcmp(profile->match.kernel_release, runtime->kernel_release) &&
+           machine_matches(profile->match.machine, runtime->machine) &&
+           !strcmp(profile->match.arch, GL_ARCH_NAME);
 }
 
 static int embedded_profile_usable(const struct gl_profile *profile, unsigned index,
@@ -103,9 +103,9 @@ static int embedded_profile_usable(const struct gl_profile *profile, unsigned in
         return 0;
     }
     const char *const identity[] = {
-        profile->target,            profile->exploit_path,         profile->match_product,
-        profile->match_model,       profile->match_fingerprint,    profile->match_incremental,
-        profile->match_kernel_release, profile->match_machine,     profile->match_arch,
+        profile->target,            profile->exploit.path,         profile->match.product,
+        profile->match.model,       profile->match.fingerprint,    profile->match.incremental,
+        profile->match.kernel_release, profile->match.machine,     profile->match.arch,
     };
     for (unsigned i = 0; i < sizeof(identity) / sizeof(identity[0]); i++)
         if (!identity[i] || !identity[i][0]) {
@@ -113,12 +113,10 @@ static int embedded_profile_usable(const struct gl_profile *profile, unsigned in
                       index);
             return 0;
         }
-    if (!strcmp(profile->match_product, "*") || !strcmp(profile->match_fingerprint, "*") ||
-        !strcmp(profile->match_incremental, "*") ||
-        !strcmp(profile->match_kernel_release, "*") || !strcmp(profile->match_machine, "*") ||
-        !strcmp(profile->match_arch, "*")) {
-        set_error(error, error_size,
-                  "embedded profile %s wildcards more than match.ro.product.model",
+    if (!strcmp(profile->match.product, "*") ||
+        !strcmp(profile->match.kernel_release, "*") || !strcmp(profile->match.machine, "*") ||
+        !strcmp(profile->match.arch, "*")) {
+        set_error(error, error_size, "embedded profile %s wildcards a required identity field",
                   profile->target);
         return 0;
     }
@@ -176,7 +174,7 @@ void gl_profile_print(const struct gl_profile *profile,
                          const struct gl_runtime *runtime) {
     info("build   %s %s", runtime->model, runtime->incremental);
     info("kernel  %s %s", runtime->kernel_release, runtime->machine);
-    info("profile %s %s", profile->target, profile->match_arch);
+    info("profile %s %s", profile->target, profile->match.arch);
     good("supported");
 }
 
@@ -192,23 +190,23 @@ void gl_profile_explain(const struct gl_runtime *runtime) {
     unsigned related = 0;
     for (unsigned i = 0; i < gl_embedded_profile_count; i++) {
         const struct gl_profile *candidate = &gl_embedded_profiles[i];
-        if (strcmp(candidate->match_product, runtime->product))
+        if (strcmp(candidate->match.product, runtime->product))
             continue;
         related++;
-        if (strcmp(candidate->match_arch, GL_ARCH_NAME)) {
-            info("%s needs the %s binary", candidate->target, candidate->match_arch);
+        if (strcmp(candidate->match.arch, GL_ARCH_NAME)) {
+            info("%s needs the %s binary", candidate->target, candidate->match.arch);
             continue;
         }
-        if (!value_matches(candidate->match_model, runtime->model))
-            info("%s needs model %s", candidate->target, candidate->match_model);
-        if (strcmp(candidate->match_kernel_release, runtime->kernel_release))
-            info("%s needs kernel %s", candidate->target, candidate->match_kernel_release);
-        if (strcmp(candidate->match_machine, runtime->machine))
-            info("%s needs machine %s", candidate->target, candidate->match_machine);
-        if (strcmp(candidate->match_incremental, runtime->incremental))
-            info("%s needs number %s", candidate->target, candidate->match_incremental);
-        if (strcmp(candidate->match_fingerprint, runtime->fingerprint))
-            info("%s needs build %s", candidate->target, candidate->match_fingerprint);
+        if (!value_matches(candidate->match.model, runtime->model))
+            info("%s needs model %s", candidate->target, candidate->match.model);
+        if (strcmp(candidate->match.kernel_release, runtime->kernel_release))
+            info("%s needs kernel %s", candidate->target, candidate->match.kernel_release);
+        if (strcmp(candidate->match.machine, runtime->machine))
+            info("%s needs machine %s", candidate->target, candidate->match.machine);
+        if (!value_matches(candidate->match.incremental, runtime->incremental))
+            info("%s needs number %s", candidate->target, candidate->match.incremental);
+        if (!value_matches(candidate->match.fingerprint, runtime->fingerprint))
+            info("%s needs build %s", candidate->target, candidate->match.fingerprint);
     }
     if (!related)
         info("no embedded profile targets %s", runtime->product);
@@ -218,8 +216,8 @@ void gl_profile_list(void) {
     printf("%u profiles\n", gl_embedded_profile_count);
     for (unsigned i = 0; i < gl_embedded_profile_count; i++) {
         const struct gl_profile *profile = &gl_embedded_profiles[i];
-        printf("%-32s %-6s %-9s %s\n", profile->target, profile->match_arch,
-               profile->match_product, profile->match_incremental);
+        printf("%-32s %-6s %-9s %s\n", profile->target, profile->match.arch,
+               profile->match.product, profile->match.incremental);
     }
     fflush(stdout);
 }

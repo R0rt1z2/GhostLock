@@ -9,6 +9,7 @@ const struct gl_profile gl_embedded_profiles[] = {
 #include "devices/hazel.h"
 #include "devices/juliana.h"
 #include "devices/raven.h"
+#include "devices/ginza.h"
 };
 
 const unsigned gl_embedded_profile_count =

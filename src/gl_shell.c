@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <grp.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -203,7 +204,9 @@ static int shadow_bind_su(const char *directory, char *out, size_t out_size, cha
 }
 
 const char *gl_shell_bind_su(char *detail, size_t detail_size) {
-    static const char *const targets[] = {"/system/xbin", "/sbin", "/system/sbin"};
+    static const char *const targets[] = {"/system/xbin",    "/sbin",      "/system/sbin",
+                                           "/product/bin",    "/system_ext/bin",
+                                           "/odm/bin",        "/vendor/bin"};
     static char bound[352];
     char why[192] = {0};
     if (detail && detail_size)
@@ -287,12 +290,26 @@ long gl_shell_read_request(int client_fd, char *payload, size_t payload_size, in
     return (long)got;
 }
 
+void gl_shell_become_root(void) {
+    if (getuid() == 0 || geteuid() == 0) {
+        setgroups(0, NULL);
+        setresgid(0, 0, 0);
+        setresuid(0, 0, 0);
+    }
+}
+
 void gl_shell_set_env(void) {
+    gl_shell_become_root();
     write_shell_rc();
+    char device[64];
+    device_name(device, sizeof(device));
+    char ps1[160];
+    snprintf(ps1, sizeof(ps1), "root@%s:${PWD:-?} # ", device);
     setenv("PATH", ROOT_PATH, 1);
     setenv("HOME", "/data/local/tmp", 1);
     setenv("USER", "root", 1);
     setenv("LOGNAME", "root", 1);
+    setenv("PS1", ps1, 1);
     setenv("ENV", GL_SHELL_RC, 1);
 }
 
@@ -373,7 +390,7 @@ static void pump_pty(int sock, int master) {
     }
 }
 
-void gl_shell_serve_socket(int client_fd, int raw) {
+void gl_shell_serve_socket(int client_fd, int raw, const struct winsize *ws) {
     if (raw)
         exec_shell_on(client_fd);
 
@@ -381,6 +398,9 @@ void gl_shell_serve_socket(int client_fd, int raw) {
     int master = open_pty_master(slave, sizeof(slave));
     if (master < 0)
         exec_shell_on(client_fd);
+
+    if (ws)
+        ioctl(master, TIOCSWINSZ, ws);
 
     signal(SIGCHLD, SIG_DFL);
     pid_t shell = fork();
@@ -646,6 +666,75 @@ int gl_shell_request(int socket_fd) {
         return -1;
     }
     return (int)status;
+}
+
+int gl_shell_relay(int socket_fd) {
+    int tin = isatty(0) ? 0 : -1;
+    int tout = isatty(1) ? 1 : (isatty(2) ? 2 : -1);
+
+    unsigned char request[1 + sizeof(struct winsize)];
+    request[0] = GL_RELAY_REQUEST;
+    struct winsize ws;
+    memset(&ws, 0, sizeof(ws));
+    if (tout >= 0)
+        ioctl(tout, TIOCGWINSZ, &ws);
+    memcpy(request + 1, &ws, sizeof(ws));
+    if (write(socket_fd, request, sizeof(request)) != (ssize_t)sizeof(request)) {
+        bad("cannot ask the daemon for a shell, %s", strerror(errno));
+        return -1;
+    }
+
+    struct termios saved, raw;
+    int cooked = tin >= 0 && tcgetattr(tin, &saved) == 0;
+    if (cooked) {
+        raw = saved;
+        cfmakeraw(&raw);
+        tcsetattr(tin, TCSANOW, &raw);
+    }
+
+    char buffer[4096];
+    for (;;) {
+        struct pollfd waiting[2];
+        int count = 0;
+        int sock_i = count;
+        waiting[count].fd = socket_fd;
+        waiting[count].events = POLLIN;
+        waiting[count].revents = 0;
+        count++;
+        int tin_i = -1;
+        if (tin >= 0) {
+            tin_i = count;
+            waiting[count].fd = tin;
+            waiting[count].events = POLLIN;
+            waiting[count].revents = 0;
+            count++;
+        }
+        if (poll(waiting, (nfds_t)count, -1) < 0) {
+            if (errno == EINTR)
+                continue;
+            break;
+        }
+        if (waiting[sock_i].revents & POLLIN) {
+            ssize_t n = read(socket_fd, buffer, sizeof(buffer));
+            if (n <= 0)
+                break;
+            if (tout >= 0 && write(tout, buffer, (size_t)n) != n)
+                break;
+        }
+        if (tin_i >= 0 && (waiting[tin_i].revents & POLLIN)) {
+            ssize_t n = read(tin, buffer, sizeof(buffer));
+            if (n <= 0)
+                break;
+            if (write(socket_fd, buffer, (size_t)n) != n)
+                break;
+        }
+        if (waiting[sock_i].revents & (POLLHUP | POLLERR | POLLNVAL))
+            break;
+    }
+
+    if (cooked)
+        tcsetattr(tin, TCSANOW, &saved);
+    return 0;
 }
 
 int gl_shell_command(int socket_fd, int count, char **words) {

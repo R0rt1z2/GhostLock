@@ -7,6 +7,7 @@
 #define GL_SHELL_REQUEST 0x01
 #define GL_COMMAND_REQUEST 0x02
 #define GL_PATCH_REQUEST 0x03
+#define GL_RELAY_REQUEST 0x04
 
 #ifndef GL_SHELL_RC
 #define GL_SHELL_RC "/data/local/tmp/.ghostlockrc"
@@ -30,17 +31,23 @@ int gl_shell_install_su_at(const char *executable, const char *target);
 
 int gl_shell_invoked_as_su(const char *argv0);
 
+void gl_shell_become_root(void);
+
 void gl_shell_set_env(void);
 
 int gl_shell_run_here(void);
 
+struct winsize;
+
 int gl_shell_request(int socket_fd);
+
+int gl_shell_relay(int socket_fd);
 
 int gl_shell_serve(int client_fd, const int *passed, unsigned passed_count);
 
 int gl_shell_bind_listener(int port);
 
-void gl_shell_serve_socket(int client_fd, int raw);
+void gl_shell_serve_socket(int client_fd, int raw, const struct winsize *ws);
 
 int gl_shell_command(int socket_fd, int count, char **words);
 

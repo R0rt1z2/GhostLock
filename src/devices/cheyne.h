@@ -53,7 +53,6 @@
             .kernel_config_sha256 = "80a3763be2b9666cf5f5247201027ddd0b08f8362f04342589ebd7d350f724f7",
             .second_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
             .critical_anchors_sha256 = "db2cb436c3b475969a6c7c734a32b6c3fd86e1105fd2fb490b27faac2e2ab956",
-            .reference = "self",
             .kernel_size = 13370736u,
             .kernel_similarity_ppm = 1000000u,
         },

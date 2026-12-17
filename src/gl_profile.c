@@ -55,6 +55,8 @@ int gl_runtime_read(struct gl_runtime *runtime, char *error, size_t error_size) 
         set_error(error, error_size, "required Android build properties are unavailable");
         return 0;
     }
+    read_property("ro.product.manufacturer", runtime->manufacturer,
+                  sizeof(runtime->manufacturer));
     struct utsname uts;
 #if GL_WORD == 8
     int inherited = personality(0xffffffffu);
@@ -71,7 +73,19 @@ int gl_runtime_read(struct gl_runtime *runtime, char *error, size_t error_size) 
 }
 
 static int value_matches(const char *expected, const char *actual) {
-    return !strcmp(expected, "*") || !strcmp(expected, actual);
+    if (!strcmp(expected, "*"))
+        return 1;
+    size_t alen = strlen(actual);
+    for (const char *p = expected; *p;) {
+        const char *comma = strchr(p, ',');
+        size_t len = comma ? (size_t)(comma - p) : strlen(p);
+        if (len == alen && !strncmp(p, actual, alen))
+            return 1;
+        if (!comma)
+            break;
+        p = comma + 1;
+    }
+    return 0;
 }
 
 static int machine_matches(const char *expected, const char *actual) {
@@ -86,7 +100,7 @@ static int machine_matches(const char *expected, const char *actual) {
 
 static int profile_matches(const struct gl_profile *profile,
                            const struct gl_runtime *runtime) {
-    return !strcmp(profile->match.product, runtime->product) &&
+    return value_matches(profile->match.product, runtime->product) &&
            value_matches(profile->match.model, runtime->model) &&
            value_matches(profile->match.fingerprint, runtime->fingerprint) &&
            value_matches(profile->match.incremental, runtime->incremental) &&
@@ -190,7 +204,7 @@ void gl_profile_explain(const struct gl_runtime *runtime) {
     unsigned related = 0;
     for (unsigned i = 0; i < gl_embedded_profile_count; i++) {
         const struct gl_profile *candidate = &gl_embedded_profiles[i];
-        if (strcmp(candidate->match.product, runtime->product))
+        if (!value_matches(candidate->match.product, runtime->product))
             continue;
         related++;
         if (strcmp(candidate->match.arch, GL_ARCH_NAME)) {

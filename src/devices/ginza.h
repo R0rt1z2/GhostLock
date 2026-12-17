@@ -49,7 +49,4 @@
             .write_scratch = 0x00000000c2110100ull,
             .kernel_image_base = 0x00000000c0008000ull,
         },
-        .analysis = {
-            .reference = "self",
-        },
     },

@@ -12,6 +12,7 @@
 struct gl_runtime {
     char product[GL_PROFILE_STRING];
     char model[GL_PROFILE_STRING];
+    char manufacturer[GL_PROFILE_STRING];
     char fingerprint[GL_PROFILE_STRING];
     char incremental[GL_PROFILE_STRING];
     char kernel_release[GL_PROFILE_STRING];
@@ -63,6 +64,15 @@ struct gl_profile {
         uint32_t waiter_prio_off;
         uint32_t waiter_wake_state_off;
         uint32_t mm_obj_size;
+        uint32_t configfs_needs_read_fill_off;
+        uint32_t fops_llseek_off;
+        uint32_t fops_read_off;
+        uint32_t fops_write_off;
+        uint32_t fops_ioctl_off;
+        uint32_t fops_compat_ioctl_off;
+        uint32_t fops_mmap_off;
+        uint32_t fops_open_off;
+        uint32_t fops_release_off;
         uint32_t ldisc_slot;
         uint32_t ldisc_num_off;
         uint32_t ldisc_ioctl_off;
@@ -70,6 +80,8 @@ struct gl_profile {
         uint32_t lock_anchor_bytes;
         uint32_t mcast_copy_size;
         uint32_t mcast_waiter_off;
+        uint32_t stamp_method;
+        uint32_t stamp_nfds;
     } layout;
 
     struct {
@@ -100,6 +112,8 @@ struct gl_profile {
         uint64_t leak_value;
         uint64_t leak_sink;
         uint64_t mm_hardcode;
+        uint64_t bootid_data;
+        uint64_t scratch_base;
     } addr;
 
     struct {

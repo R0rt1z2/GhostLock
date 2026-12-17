@@ -13,7 +13,7 @@ CC       := $(TOOLCHAIN)/bin/clang
 
 SHA256SUM ?= $(if $(shell command -v sha256sum 2>/dev/null),sha256sum,shasum -a 256)
 SRCS      := src/gl_root.c src/gl_profile.c src/gl_shell.c src/gl_profiles.c
-HEADERS   := src/gl_arch.h src/gl_log.h src/gl_profile.h src/gl_reclaim.h src/gl_shell.h src/gl_slide.h
+HEADERS   := src/gl_arch.h src/gl_log.h src/gl_profile.h src/gl_reclaim.h src/gl_shell.h src/gl_slide.h src/gl_ldisc.h src/gl_stamp.h
 DEVICES   := $(wildcard src/devices/*.h)
 
 WARN   := -Wall -Wextra -Wpedantic

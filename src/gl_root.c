@@ -15,6 +15,7 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/syscall.h>
@@ -1269,7 +1270,10 @@ static int heap_ptr(gl_word p) {
 
 #if GL_KERNEL64
 static void repair_fake_fops(int fd) {
-    static const unsigned slots[] = {FOPS_COMPAT_IOCTL, FOPS_LLSEEK};
+    const unsigned slots[] = {
+        FOPS_SLOT(fops_compat_ioctl_off, FOPS_COMPAT_IOCTL),
+        FOPS_SLOT(fops_llseek_off, FOPS_LLSEEK),
+    };
     for (unsigned i = 0; i < sizeof(slots) / sizeof(slots[0]); i++) {
         gl_word real = 0;
         if (!kernel_read_word(fd, ASHMEM_FOPS + slots[i], &real) || !kernel_ptr(real)) {

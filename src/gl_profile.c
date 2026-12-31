@@ -88,6 +88,10 @@ static int value_matches(const char *expected, const char *actual) {
     return 0;
 }
 
+static int exact_match(const char *expected, const char *actual) {
+    return !strcmp(expected, "*") || !strcmp(expected, actual);
+}
+
 static int machine_matches(const char *expected, const char *actual) {
     if (!strcmp(expected, actual))
         return 1;
@@ -102,7 +106,7 @@ static int profile_matches(const struct gl_profile *profile,
                            const struct gl_runtime *runtime) {
     return value_matches(profile->match.product, runtime->product) &&
            value_matches(profile->match.model, runtime->model) &&
-           value_matches(profile->match.fingerprint, runtime->fingerprint) &&
+           exact_match(profile->match.fingerprint, runtime->fingerprint) &&
            value_matches(profile->match.incremental, runtime->incremental) &&
            !strcmp(profile->match.kernel_release, runtime->kernel_release) &&
            machine_matches(profile->match.machine, runtime->machine) &&
@@ -219,7 +223,7 @@ void gl_profile_explain(const struct gl_runtime *runtime) {
             info("%s needs machine %s", candidate->target, candidate->match.machine);
         if (!value_matches(candidate->match.incremental, runtime->incremental))
             info("%s needs number %s", candidate->target, candidate->match.incremental);
-        if (!value_matches(candidate->match.fingerprint, runtime->fingerprint))
+        if (!exact_match(candidate->match.fingerprint, runtime->fingerprint))
             info("%s needs build %s", candidate->target, candidate->match.fingerprint);
     }
     if (!related)

@@ -253,6 +253,11 @@ while [ "$i" -lt "$TRIES" ]; do
     exec "$ADB" shell -t "$ROOT_SHELL"
   fi
 
+  if [ "$result" != rooted ]; then
+    say "device log tail:"
+    "$ADB" shell "tail -n 60 $LOG 2>/dev/null" 2>/dev/null || true
+  fi
+
   if "$ADB" shell "$IS_EXHAUSTED" >/dev/null 2>&1; then
     die "every stamp method has been tried, none covered the waiter"
   fi

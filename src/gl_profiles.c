@@ -6,6 +6,7 @@ const struct gl_profile gl_embedded_profiles[] = {
 #include "devices/brandenburg.h"
 #include "devices/cheyne.h"
 #include "devices/duckie.h"
+#include "devices/greta.h"
 #include "devices/hazel.h"
 #include "devices/juliana.h"
 #include "devices/kara.h"

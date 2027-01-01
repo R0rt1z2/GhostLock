@@ -1698,6 +1698,7 @@ struct ota_cmd {
 static const struct ota_cmd OTA_TABLET[] = {
     {"disable", "com.amazon.device.software.ota"},
     {"disable", "com.amazon.kindle.otter.oobe.forced.ota"},
+    {"disable", "com.amazon.adep"},
 };
 
 static const struct ota_cmd OTA_FIRETV[] = {
@@ -1706,6 +1707,7 @@ static const struct ota_cmd OTA_FIRETV[] = {
     {"disable", "com.amazon.device.software.ota.override"},
     {"disable-user", "com.amazon.sneakpeek"},
     {"disable", "com.amazon.client.metrics"},
+    {"disable", "com.amazon.adep"},
 };
 
 static void set_shell_context(void) {

@@ -102,13 +102,21 @@ static int machine_matches(const char *expected, const char *actual) {
 #endif
 }
 
+static int kernel_release_matches(const char *expected, const char *actual) {
+    if (!strcmp(expected, actual))
+        return 1;
+    size_t len = strlen(expected);
+    return len > 0 && !strncmp(expected, actual, len) &&
+           (actual[len] == '-' || actual[len] == '+');
+}
+
 static int profile_matches(const struct gl_profile *profile,
                            const struct gl_runtime *runtime) {
     return value_matches(profile->match.product, runtime->product) &&
            value_matches(profile->match.model, runtime->model) &&
            exact_match(profile->match.fingerprint, runtime->fingerprint) &&
            value_matches(profile->match.incremental, runtime->incremental) &&
-           !strcmp(profile->match.kernel_release, runtime->kernel_release) &&
+           kernel_release_matches(profile->match.kernel_release, runtime->kernel_release) &&
            machine_matches(profile->match.machine, runtime->machine) &&
            !strcmp(profile->match.arch, GL_ARCH_NAME);
 }
@@ -217,7 +225,7 @@ void gl_profile_explain(const struct gl_runtime *runtime) {
         }
         if (!value_matches(candidate->match.model, runtime->model))
             info("%s needs model %s", candidate->target, candidate->match.model);
-        if (strcmp(candidate->match.kernel_release, runtime->kernel_release))
+        if (!kernel_release_matches(candidate->match.kernel_release, runtime->kernel_release))
             info("%s needs kernel %s", candidate->target, candidate->match.kernel_release);
         if (strcmp(candidate->match.machine, runtime->machine))
             info("%s needs machine %s", candidate->target, candidate->match.machine);
